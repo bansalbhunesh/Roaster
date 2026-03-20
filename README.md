@@ -1,5 +1,10 @@
 # 🔥 Roast Engine - Viral AI Agent System
 
+[![GitHub stars](https://img.shields.io/github/stars/bansalbhunesh/Roaster?style=social)](https://github.com/bansalbhunesh/Roaster)
+[![GitHub forks](https://img.shields.io/github/forks/bansalbhunesh/Roaster?style=social)](https://github.com/bansalbhunesh/Roaster)
+[![GitHub issues](https://img.shields.io/github/issues/bansalbhunesh/Roaster)](https://github.com/bansalbhunesh/Roaster/issues)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 The most brutally honest feedback tool on the internet. Built as a multi-agent system, not a ChatGPT wrapper.
 
 ## 🧠 What This Is
@@ -36,15 +41,22 @@ Input → Analyzer Agent → [Meme, Investor, Dev, Desi Agents] → Judge Agent 
 ## 🛠 Quick Start
 
 ```bash
+# Clone the repo
+git clone https://github.com/bansalbhunesh/Roaster.git
+cd Roaster
+
 # Install deps
 pip install -r requirements.txt
 
 # Set env
-export OPENAI_API_KEY="your-key"
+cp .env.example .env
+# Edit .env with your OpenAI API key
 
 # Run
-python main.py
+python run.py
 ```
+
+⭐ **If you like this project, please give it a star!**
 
 ## 💡 Why This Isn't a Wrapper
 
@@ -90,4 +102,19 @@ python main.py
 
 ---
 
-*Built to go viral, not to be generic.*
+## 🤝 Contributing
+
+1. Fork the repo
+2. Create your feature branch (`git checkout -b feature/amazing-roast-style`)
+3. Commit your changes (`git commit -m 'Add savage roast mode'`)
+4. Push to the branch (`git push origin feature/amazing-roast-style`)
+5. Open a Pull Request
+
+## 📞 Contact
+
+- **GitHub**: [@bansalbhunesh](https://github.com/bansalbhunesh)
+- **Twitter**: [@your_handle] (add your Twitter)
+
+---
+
+⭐ **Built to go viral, not to be generic. If you build something cool with this, give it a star!**
