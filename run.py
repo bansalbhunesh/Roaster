@@ -81,29 +81,15 @@ async def run_full_pipeline(text: str, roast_level: str = "medium"):
         # Step 2: Create roast tasks (would run in parallel in real system)
         roast_tasks = create_roast_tasks({"mock": "analysis"})
         
-        # For demo, return mock result
-        mock_result = {
-            "score": 3.1,
-            "roast_lines": [
-                "This resume looks like it was copy-pasted from a 'Top 10 Resume Templates' YouTube video at 2x speed.",
-                "I've seen more personality in a README file.",
-                "This has the same energy as 'beta kuch bhi likh de, HR thodi check karega.'"
-            ],
-            "reality_check": [
-                "Generic template with no unique value",
-                "No measurable achievements or numbers",
-                "Same skills as 10,000 other developers"
-            ],
-            "glow_up_plan": [
-                "Add specific metrics and achievements",
-                "Include unique projects or contributions",
-                "Target a specific niche or industry"
-            ],
-            "viral_rating": 0.8,
-            "content_type": "resume"
-        }
+        # For demo, return real result
+        roast_engine = RoastEngine()
+        result = roast_engine.roast(
+            text=text,
+            roast_level=roast_level,
+            roast_style="all"
+        )
         
-        return mock_result
+        return result
         
     except Exception as e:
         print(f"❌ Pipeline failed: {str(e)}")

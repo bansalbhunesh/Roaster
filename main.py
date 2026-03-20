@@ -9,7 +9,10 @@ from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 import uvicorn
 import os
+import base64
+from io import BytesIO
 from dotenv import load_dotenv
+from PIL import Image, ImageDraw, ImageFont
 
 from agents import RoastEngine
 
@@ -51,6 +54,67 @@ class ShareCardRequest(BaseModel):
     roast_response: RoastResponse
     format: str = "image"  # image or text
 
+
+def _render_share_card_png(
+    score: float,
+    roast_lines: List[str],
+    glow_up_plan: List[str],
+    width: int = 1080,
+    height: int = 1350,
+) -> bytes:
+    """Simple branded PNG for social sharing (no headless browser required)."""
+    bg = (24, 16, 46)
+    accent = (239, 68, 68)
+    text_light = (243, 244, 246)
+    muted = (156, 163, 175)
+    img = Image.new("RGB", (width, height), color=bg)
+    draw = ImageDraw.Draw(img)
+    try:
+        font_title = ImageFont.truetype("arial.ttf", 56)
+        font_body = ImageFont.truetype("arial.ttf", 34)
+        font_small = ImageFont.truetype("arial.ttf", 28)
+    except OSError:
+        font_title = ImageFont.load_default()
+        font_body = ImageFont.load_default()
+        font_small = ImageFont.load_default()
+
+    y = 72
+    draw.text((64, y), "Roast Engine", fill=text_light, font=font_title)
+    y += 80
+    draw.text((64, y), f"Roast score: {score:.1f}/10", fill=accent, font=font_title)
+    y += 100
+
+    quote = roast_lines[0] if roast_lines else "No roast line — try again."
+    wrapped = []
+    max_chars = 38
+    words = quote.split()
+    line = ""
+    for w in words:
+        test = (line + " " + w).strip()
+        if len(test) > max_chars and line:
+            wrapped.append(line)
+            line = w
+        else:
+            line = test
+    if line:
+        wrapped.append(line)
+    for ln in wrapped[:5]:
+        draw.text((64, y), f'"{ln}"', fill=text_light, font=font_body)
+        y += 48
+    y += 24
+
+    draw.text((64, y), "Fix:", fill=muted, font=font_small)
+    y += 40
+    for fix in (glow_up_plan or [])[:3]:
+        draw.text((64, y), f"→ {fix[:80]}", fill=text_light, font=font_small)
+        y += 36
+
+    draw.text((64, height - 72), "roast-engine.app", fill=muted, font=font_small)
+    buf = BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
 # 🚀 Initialize Roast Engine
 roast_engine = RoastEngine()
 
@@ -82,10 +146,19 @@ async def roast_content(request: RoastRequest):
         if request.roast_level not in valid_levels:
             raise HTTPException(400, f"Invalid roast level. Use: {', '.join(valid_levels)}")
         
+        if request.roast_style is not None:
+            s = str(request.roast_style).strip().lower()
+            if s and s not in ("meme", "investor", "dev", "desi", "all"):
+                raise HTTPException(
+                    400,
+                    "Invalid roast_style. Use: meme, investor, dev, desi, or all",
+                )
+
         # Process through multi-agent system
         result = roast_engine.roast(
             text=request.text,
-            roast_level=request.roast_level
+            roast_level=request.roast_level,
+            roast_style=request.roast_style,
         )
         
         processing_time = time.time() - start_time
@@ -111,16 +184,23 @@ async def generate_share_card(request: ShareCardRequest):
     Generate shareable image card for viral distribution
     """
     try:
-        # This will generate an image with the roast content
-        # For now, return mock response
-        
+        rr = request.roast_response
+        png = _render_share_card_png(
+            score=rr.score,
+            roast_lines=rr.roast_lines,
+            glow_up_plan=rr.glow_up_plan,
+        )
+        b64 = base64.b64encode(png).decode("ascii")
+        best = rr.roast_lines[0] if rr.roast_lines else ""
+        share_text = f"💀 Roast Score: {rr.score:.1f}/10\n\n"{best}""
         return {
             "success": True,
-            "card_url": "https://roast-engine.in/card/abc123",
-            "share_text": f"💀 Roast Score: {request.roast_response.score}/10",
-            "viral_potential": "high" if request.roast_response.viral_rating > 0.7 else "medium"
+            "format": "png",
+            "image_base64": b64,
+            "share_text": share_text,
+            "viral_potential": "high" if rr.viral_rating > 0.7 else "medium",
         }
-        
+
     except Exception as e:
         raise HTTPException(500, f"Card generation failed: {str(e)}")
 

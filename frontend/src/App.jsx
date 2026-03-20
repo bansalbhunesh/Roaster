@@ -4,6 +4,7 @@ import axios from 'axios';
 function App() {
   const [text, setText] = useState('');
   const [roastLevel, setRoastLevel] = useState('medium');
+  const [roastStyle, setRoastStyle] = useState('all');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -28,7 +29,8 @@ function App() {
     try {
       const response = await axios.post('http://localhost:8000/roast', {
         text: text,
-        roast_level: roastLevel
+        roast_level: roastLevel,
+        roast_style: roastStyle
       });
 
       setResult(response.data);
@@ -46,9 +48,16 @@ function App() {
       const response = await axios.post('http://localhost:8000/share-card', {
         roast_response: result
       });
-      
-      // In real app, would open share dialog or download image
-      alert(`Share card generated! ${response.data.card_url}`);
+      const b64 = response.data?.image_base64;
+      if (b64) {
+        const link = document.createElement('a');
+        link.href = `data:image/png;base64,${b64}`;
+        link.download = 'roast-card.png';
+        link.click();
+      }
+      if (response.data?.share_text && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(response.data.share_text);
+      }
     } catch (err) {
       alert('Share failed. Try again!');
     }
@@ -122,11 +131,39 @@ function App() {
                     onClick={() => setRoastLevel(level.value)}
                     className={`px-4 py-2 rounded-lg font-medium transition-all ${
                       roastLevel === level.value
-                        ? `${level.color} text-white`
+                        ? `${level.color} text-white` 
                         : 'bg-white/20 text-white hover:bg-white/30'
                     }`}
                   >
                     {level.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <label className="text-white font-semibold mb-3 block">
+                Roast persona:
+              </label>
+              <div className="flex gap-3 flex-wrap">
+                {[
+                  { value: 'all', label: '🔀 All personas' },
+                  { value: 'meme', label: '😂 Meme only' },
+                  { value: 'investor', label: '🦈 Investor only' },
+                  { value: 'dev', label: '💻 Dev only' },
+                  { value: 'desi', label: '🇮🇳 Desi only' }
+                ].map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    onClick={() => setRoastStyle(s.value)}
+                    className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                      roastStyle === s.value
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-white/20 text-white hover:bg-white/30'
+                    }`}
+                  >
+                    {s.label}
                   </button>
                 ))}
               </div>
@@ -215,6 +252,7 @@ function App() {
                 </button>
                 <p className="text-gray-400 text-sm mt-2">
                   Viral potential: {result.viral_rating > 0.7 ? '🔥 HIGH' : '😐 MEDIUM'}
+                  {' · '}Downloads a PNG and copies caption to clipboard
                 </p>
               </div>
             </div>
